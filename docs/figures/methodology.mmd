@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph TC["Track C — interior_nearest (primary method)"]
+    direction LR
+    C0["FP16 weights"] --> C1["NF4 quantize<br/>block 64 · nested statistics"]
+    C1 --> C2["Packed 4-bit codes"]
+    C2 --> C3{"Eligible carriers<br/>interior codes 1–14<br/>block retains 0 or 15"}
+    C3 -->|"endpoints 0 / 15<br/>never rewritten"| C4["Framed payload<br/>magic · length · data · SHA-256 prefix"]
+    C4 --> C5["Keyed carrier positions<br/>key + tensor name"]
+    C5 --> C6["Nearest interior code<br/>with target parity"]
+    C6 --> C7["Stego packed artifact"]
+    C7 --> C8["Dequantize → requantize<br/>cycles 0–3 (matrix); 0–5 regression"]
+    C8 --> C9["Parity readout<br/>+ length / checksum check"]
+    C9 --> C10["Payload recovered<br/>BER = 0"]
+  end
+
+  subgraph TA["Track A — five residual methods (separate lane)"]
+    direction LR
+    A0["FP16 residual<br/>R = W_FP16 − dequant(NF4)"] --> A1["sign<br/>magnitude-aware<br/>QAE<br/>LWE-inspired grid/parity<br/>split sign/parity"]
+    A1 --> A2["Method-specific<br/>receiver"]
+  end
+
+  subgraph TB["Track B — QSE / DCE packed NF4 (separate lane)"]
+    direction LR
+    B0["Packed NF4 artifact"] --> B1["QSE<br/>reference-assisted residual receiver"]
+    B0 --> B2["DCE<br/>packed-code parity receiver"]
+  end
